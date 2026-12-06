@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.14 — Personal Learning Platform</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #131b30;
+      --panel-2: #19243b;
+      --line: #283653;
+      --text: #eef3ff;
+      --muted: #9aa9c4;
+      --accent: #8b9cff;
+      --accent-2: #61e6c2;
+      --danger: #ff8290;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 75% 0%, #263a6560, transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 13px;
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #0d1528;
+      color: var(--text);
+    }
+    textarea { min-height: 155px; resize: vertical; }
+    .shell { display: grid; grid-template-columns: 235px 1fr; min-height: 100vh; }
+    aside {
+      padding: 24px 16px;
+      background: #0a1020d9;
+      border-right: 1px solid var(--line);
+    }
+    .brand { font-size: 28px; font-weight: 800; letter-spacing: .04em; padding: 0 10px 22px; }
+    .brand small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+    nav { display: grid; gap: 8px; }
+    nav button { text-align: left; background: transparent; border-color: transparent; }
+    nav button.active { background: var(--panel-2); border-color: var(--line); color: var(--accent-2); }
+    main { padding: 28px; max-width: 1450px; width: 100%; margin: auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 36px); }
+    h2 { margin: 0 0 15px; font-size: 19px; }
+    h3 { margin: 0 0 8px; }
+    p { color: var(--muted); }
+    .clock { color: var(--accent-2); font-variant-numeric: tabular-nums; }
+    .grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+    .card { background: linear-gradient(145deg, var(--panel), #10182a); border:1px solid var(--line); border-radius:16px; padding:18px; }
+    .stat { font-size:28px; font-weight:750; margin-top:5px; }
+    .muted { color:var(--muted); }
+    .layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr); gap:16px; margin-top:16px; }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .form-grid .wide { grid-column:1 / -1; }
+    .resource-list { display:grid; gap:9px; margin-top:14px; }
+    .resource {
+      display:flex; justify-content:space-between; align-items:center; gap:12px;
+      padding:12px; border:1px solid var(--line); border-radius:12px; background:#10182a;
+    }
+    .resource.selected { border-color:var(--accent); }
+    .resource-info { min-width:0; cursor:pointer; flex:1; }
+    .resource-info strong { display:block; overflow-wrap:anywhere; }
+    .resource-info small { color:var(--muted); }
+    .actions { display:flex; gap:7px; align-items:center; }
+    .danger { color:var(--danger); }
+    .player { width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#05080e; }
+    .workspace-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .jump { display:flex; gap:8px; align-items:center; margin:12px 0; }
+    .jump input { width:95px; }
+    .hidden { display:none !important; }
+    .subject-row { display:flex; gap:8px; margin-top:12px; }
+    .empty { padding:16px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); }
+    .pill { display:inline-block; padding:3px 8px; border:1px solid var(--line); border-radius:99px; color:var(--muted); font-size:12px; }
+    @media(max-width:900px) {
+      .grid { grid-template-columns:repeat(2,1fr); }
+      .layout { grid-template-columns:1fr; }
+    }
+    @media(max-width:650px) {
+      .shell { grid-template-columns:1fr; }
+      aside { border-right:0; border-bottom:1px solid var(--line); padding:12px; }
+      .brand { padding:4px 8px 12px; }
+      nav { display:flex; overflow:auto; }
+      nav button { white-space:nowrap; }
+      main { padding:18px 13px; }
+      .topbar { align-items:flex-start; }
+      .form-grid { grid-template-columns:1fr; }
+      .form-grid .wide { grid-column:auto; }
+      .resource { align-items:flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">3.14 <small>Learn what you choose.</small></div>
+    <nav>
+      <button class="active" data-view="dashboard">⌂ &nbsp; Dashboard</button>
+      <button data-view="library">▤ &nbsp; Lessons</button>
+    </nav>
+    <section class="card" style="margin-top:22px">
+      <h3>Subjects</h3>
+      <div id="subjectList"></div>
+      <div class="subject-row">
+        <input id="newSubject" placeholder="Add a subject" aria-label="New subject">
+        <button id="addSubject" aria-label="Add subject">+</button>
+      </div>
+    </section>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Your learning space</h1>
+        <div class="muted">A focused place for your selected lessons.</div>
+      </div>
+      <div class="clock" id="moscowClock">Moscow — --:--:--</div>
+    </div>
+
+    <section id="dashboardView">
+      <div class="grid">
+        <div class="card"><div class="muted">Study time today</div><div class="stat" id="todayTime">0m</div></div>
+        <div class="card"><div class="muted">Total study time</div><div class="stat" id="totalTime">0m</div></div>
+        <div class="card"><div class="muted">Lessons completed</div><div class="stat" id="completedCount">0</div></div>
+        <div class="card"><div class="muted">Saved lessons</div><div class="stat" id="lessonCount">0</div></div>
+      </div>
+      <div class="layout">
+        <section class="card">
+          <h2>Recent lessons</h2>
+          <div id="recentLessons" class="resource-list"></div>
+        </section>
+        <section class="card">
+          <h2>Your subjects</h2>
+          <div id="subjectStats"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="libraryView" class="hidden">
+      <div class="layout">
+        <section class="card">
+          <h2>Add a lesson</h2>
+          <form id="lessonForm" class="form-grid">
+            <select id="lessonType" aria-label="Lesson type">
+              <option value="video">YouTube video</option>
+              <option value="playlist">YouTube playlist</option>
+            </select>
+            <select id="lessonSubject" aria-label="Subject"></select>
+            <input id="lessonTitle" class="wide" required placeholder="Lesson title">
+            <input id="youtubeUrl" class="wide" required placeholder="Paste a YouTube video or playlist URL">
+            <button class="wide" type="submit">Add to my library</button>
+          </form>
+          <div id="resourceList" class="resource-list"></div>
+        </section>
+
+        <section class="card" id="workspace">
+          <div class="empty">Select a lesson to open its workspace.</div>
+        </section>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const KEY = "314-learning-platform-v1";
+  const defaults = {
+    subjects: ["Mathematics", "Physics", "Chemistry"],
+    lessons: [],
+    totalSeconds: 0,
+    dailySeconds: {},
+    selectedId: null
+  };
+
+  let data;
+  try {
+    data = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+  } catch {
+    data = structuredClone(defaults);
+  }
+
+  const $ = id => document.getElementById(id);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch])
+  );
+  const todayKey = () => new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Moscow"
+  }).format(new Date());
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+  const selected = () => data.lessons.find(x => x.id === data.selectedId);
+
+  function formatTime(seconds) {
+    const s = Math.max(0, Math.floor(seconds || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h ? `${h}h ${m}m` : `${m}m`;
+  }
+
+  function renderSubjects() {
+    $("subjectList").innerHTML = data.subjects.map(s =>
+      `<div class="muted" style="padding:4px 2px">∿ &nbsp;${esc(s)}</div>`
+    ).join("");
+    $("lessonSubject").innerHTML = data.subjects.map(s =>
+      `<option value="${esc(s)}">${esc(s)}</option>`
+    ).join("");
+  }
+
+  function renderDashboard() {
+    $("todayTime").textContent = formatTime(data.dailySeconds[todayKey()] || 0);
+    $("totalTime").textContent = formatTime(data.totalSeconds);
+    $("completedCount").textContent = data.lessons.filter(x => x.completed).length;
+    $("lessonCount").textContent = data.lessons.length;
+
+    const recent = [...data.lessons].slice(-5).reverse();
+    $("recentLessons").innerHTML = recent.length ? recent.map(x =>
+      `<div class="resource"><div class="resource-info" data-open="${esc(x.id)}">
+        <strong>${esc(x.title)}</strong><small>${esc(x.subject)} · ${x.type}</small>
+      </div><span class="pill">${x.completed ? "Completed" : "In progress"}</span></div>`
+    ).join("") : `<div class="empty">Add a lesson to start building your library.</div>`;
+
+    $("subjectStats").innerHTML = data.subjects.map(s => {
+      const items = data.lessons.filter(x => x.subject === s);
+      const done = items.filter(x => x.completed).length;
+      return `<div style="padding:9px 0;border-bottom:1px solid var(--line)">
+        <strong>${esc(s)}</strong><span class="muted"> — ${done}/${items.length} completed</span>
+      </div>`;
+    }).join("");
+  }
+
+  function renderList() {
+    $("resourceList").innerHTML = data.lessons.length ? [...data.lessons].reverse().map(x =>
+      `<div class="resource ${x.id === data.selectedId ? "selected" : ""}">
+        <div class="resource-info" data-open="${esc(x.id)}">
+          <strong>${esc(x.title)}</strong>
+          <small>${esc(x.subject)} · ${x.type === "playlist" ? "Playlist" : "Video"} · ${x.completed ? "Completed" : "Not completed"}</small>
+        </div>
+        <div class="actions">
+          <button data-open="${esc(x.id)}">Open</button>
+          <button class="danger" data-delete="${esc(x.id)}" aria-label="Delete lesson">×</button>
+        </div>
+      </div>`
+    ).join("") : `<div class="empty">No lessons yet. Add a video or playlist above.</div>`;
+  }
+
+  function renderWorkspace() {
+    const x = selected();
+    if (!x) {
+      $("workspace").innerHTML = `<div class="empty">Select a lesson to open its workspace.</div>`;
+      return;
+    }
+    const index = Math.max(1, Number(x.position || 1));
+    const embed = x.type === "playlist"
+      ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(x.youtubeId)}&index=${index - 1}`
+      : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.youtubeId)}?rel=0`;
+
+    $("workspace").innerHTML = `
+      <div class="workspace-head">
+        <div><h2>${esc(x.title)}</h2><div class="muted">${esc(x.subject)} · ${formatTime(x.seconds)} studied</div></div>
+        <button data-complete="${esc(x.id)}">${x.completed ? "✓ Completed" : "Mark complete"}</button>
+      </div>
+      ${x.type === "playlist" ? `
+        <div class="jump">
+          <span class="muted">Jump to lesson</span>
+          <input id="playlistPosition" type="number" min="1" value="${index}" aria-label="Playlist lesson number">
+          <button id="jumpButton">Go</button>
+          <a href="https://www.youtube.com/playlist?list=${encodeURIComponent(x.youtubeId)}" target="_blank" rel="noreferrer" class="muted">Open on YouTube</a>
+        </div>` : ""}
+      <iframe class="player" src="${embed}" title="${esc(x.title)}"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      <div style="margin-top:16px">
+        <h3>Lesson notes</h3>
+        <textarea id="lessonNotes" placeholder="Your notes are saved automatically…">${esc(x.notes || "")}</textarea>
+        <div class="muted" style="margin-top:6px">Notes are saved in this browser on this device.</div>
+      </div>`;
+  }
+
+  function render() {
+    renderSubjects();
+    renderDashboard();
+    renderList();
+    renderWorkspace();
+    save();
+  }
+
+  function getYouTubeData(url) {
+    let parsed;
+    try { parsed = new URL(url); } catch { return null; }
+    const host = parsed.hostname.replace(/^www\./, "");
+    if (!["youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com"].includes(host)) return null;
+    const list = parsed.searchParams.get("list");
+    if (list) return { type: "playlist", youtubeId: list };
+    if (host === "youtu.be") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0];
+      return id ? { type: "video", youtubeId: id } : null;
+    }
+    const id = parsed.searchParams.get("v") ||
+      parsed.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1];
+    return id ? { type: "video", youtubeId: id } : null;
+  }
+
+  $("lessonForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const parsed = getYouTubeData($("youtubeUrl").value.trim());
+    if (!parsed) {
+      alert("Please enter a valid YouTube video or playlist URL.");
+      return;
+    }
+    const requestedType = $("lessonType").value;
+    if (requestedType !== parsed.type) {
+      alert(`That URL looks like a YouTube ${parsed.type}. Select the matching lesson type.`);
+      return;
+    }
+    const lesson = {
+      id: crypto.randomUUID(),
+      title: $("lessonTitle").value.trim(),
+      subject: $("lessonSubject").value,
+      type: parsed.type,
+      youtubeId: parsed.youtubeId,
+      position: 1,
+      notes: "",
+      seconds: 0,
+      completed: false
+    };
+    data.lessons.push(lesson);
+    data.selectedId = lesson.id;
+    $("lessonTitle").value = "";
+    $("youtubeUrl").value = "";
+    render();
+  });
+
+  $("addSubject").addEventListener("click", () => {
+    const name = $("newSubject").value.trim();
+    if (!name || data.subjects.some(s => s.toLowerCase() === name.toLowerCase())) return;
+    data.subjects.push(name);
+    $("newSubject").value = "";
+    render();
+  });
+
+  document.addEventListener("click", event => {
+    const open = event.target.closest("[data-open]");
+    if (open) {
+      data.selectedId = open.dataset.open;
+      $("dashboardView").classList.add("hidden");
+      $("libraryView").classList.remove("hidden");
+      $("pageTitle").textContent = "Your lessons";
+      render();
+      return;
+    }
+    const remove = event.target.closest("[data-delete]");
+    if (remove) {
+      data.lessons = data.lessons.filter(x => x.id !== remove.dataset.delete);
+      if (data.selectedId === remove.dataset.delete) data.selectedId = null;
+      render();
+      return;
+    }
+    const complete = event.target.closest("[data-complete]");
+    if (complete) {
+      const item = data.lessons.find(x => x.id === complete.dataset.complete);
+      if (item) item.completed = !item.completed;
+      render();
+      return;
+    }
+    if (event.target.id === "jumpButton") {
+      const item = selected();
+      const number = Math.max(1, parseInt($("playlistPosition").value, 10) || 1);
+      if (item) { item.position = number; renderWorkspace(); save(); }
+    }
+  });
+
+  document.addEventListener("input", event => {
+    const item = selected();
+    if (event.target.id === "lessonNotes" && item) {
+      item.notes = event.target.value;
+      save();
+    }
+  });
+
+  document.querySelectorAll("nav button").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      button.classList.add("active");
+      const isLibrary = button.dataset.view === "library";
+      $("dashboardView").classList.toggle("hidden", isLibrary);
+      $("libraryView").classList.toggle("hidden", !isLibrary);
+      $("pageTitle").textContent = isLibrary ? "Your lessons" : "Your learning space";
+    });
+  });
+
+  // Count active-tab time, assigning it to the currently selected lesson.
+  let lastTick = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    const elapsed = Math.max(0, Math.min(5, (now - lastTick) / 1000));
+    lastTick = now;
+    if (!document.hidden) {
+      data.totalSeconds += elapsed;
+      data.dailySeconds[todayKey()] = (data.dailySeconds[todayKey()] || 0) + elapsed;
+      const item = selected();
+      if (item) item.seconds += elapsed;
+      renderDashboard();
+      if (item) renderWorkspace();
+      save();
+    }
+  }, 1000);
+
+  function updateClock() {
+    $("moscowClock").textContent = "Moscow — " +
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/Moscow",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      }).format(new Date());
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>
